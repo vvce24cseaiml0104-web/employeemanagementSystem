@@ -51,9 +51,43 @@ pipeline {
                 bat '''
                 set "PATH=C:\\Users\\Madhu Priya\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;%PATH%"
                 docker --version
-                docker build -t employee-management-system:latest .
+                docker build -t madhupriyas/employeemanagementsystem:latest .
                 '''
             }
+        }
+
+        stage('Docker Hub Login') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USERNAME',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    bat '''
+                    echo %DOCKERHUB_TOKEN% | docker login -u %DOCKERHUB_USERNAME% --password-stdin
+                    '''
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                bat 'docker push madhupriyas/employeemanagementsystem:latest'
+            }
+        }
+    }
+
+    post {
+        always {
+            bat 'docker logout'
+        }
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
